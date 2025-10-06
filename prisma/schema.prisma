@@ -1,0 +1,112 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model categories {
+  id        String      @id @default(cuid())
+  name      String      @unique
+  prefix    String      @unique @db.VarChar(10)
+  isActive  Boolean     @default(true)
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+  sub_items sub_items[]
+
+  @@index([isActive])
+}
+
+
+model item_images {
+  id           String       @id @default(cuid())
+  itemMasterId String
+  imageUrl     String
+  altText      String?      @db.VarChar(255)
+  displayOrder Int          @default(0)
+  isPrimary    Boolean      @default(false)
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime
+  item_masters item_masters @relation(fields: [itemMasterId], references: [id], onDelete: Cascade)
+
+  @@index([isPrimary])
+  @@index([itemMasterId])
+}
+
+model item_masters {
+  id             String           @id @default(cuid())
+  itemCode       String           @unique @db.VarChar(50)
+  name           String
+  description    String?
+  subItemId      String
+  isActive       Boolean          @default(true)
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime
+  item_images    item_images[]
+  sub_items      sub_items        @relation(fields: [subItemId], references: [id])
+  item_variants  item_variants[]
+  specifications specifications[]
+
+  @@index([isActive])
+  @@index([itemCode])
+  @@index([subItemId])
+}
+
+model item_variants {
+  id           String       @id @default(cuid())
+  itemMasterId String
+  sku          String       @unique @db.VarChar(100)
+  color        String       @db.VarChar(50)
+  colorCode    String       @db.VarChar(10)
+  colorHex     String?      @db.VarChar(7)
+  size         String       @db.VarChar(20)
+  sizeCode     String       @db.VarChar(10)
+  stock        Int          @default(0)
+  minStock     Int          @default(0)
+  costPrice    Decimal?     @db.Decimal(15, 2)
+  isActive     Boolean      @default(true)
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime
+  imageUrl     String?
+  price1       Decimal      @db.Decimal(15, 2)
+  price2       Decimal?     @db.Decimal(15, 2)
+  price3       Decimal?     @db.Decimal(15, 2)
+  item_masters item_masters @relation(fields: [itemMasterId], references: [id], onDelete: Cascade)
+
+  @@unique([itemMasterId, colorCode, sizeCode])
+  @@index([isActive])
+  @@index([itemMasterId])
+  @@index([sku])
+}
+
+model specifications {
+  id           String       @id @default(cuid())
+  itemMasterId String
+  specName     String       @db.VarChar(100)
+  specValue    String
+  displayOrder Int          @default(0)
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime
+  item_masters item_masters @relation(fields: [itemMasterId], references: [id], onDelete: Cascade)
+
+  @@unique([itemMasterId, specName])
+  @@index([itemMasterId])
+}
+
+model sub_items {
+  id           String         @id @default(cuid())
+  name         String
+  prefix       String         @db.VarChar(10)
+  categoryId   String
+  isActive     Boolean        @default(true)
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  item_masters item_masters[]
+  categories   categories     @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@unique([categoryId, name])
+  @@unique([categoryId, prefix])
+  @@index([isActive])
+}
